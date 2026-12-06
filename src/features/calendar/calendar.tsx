@@ -297,7 +297,7 @@ function WorkoutRunner({ workout, onFinish }: any) {
   
   const handleFinish = () => {
     skipTimer();
-    onFinish();
+    onFinish(currentWorkout.id);
   };
   
   if (!currentExercise) return null;

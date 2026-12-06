@@ -24,7 +24,7 @@ interface AppState {
   getDayWorkoutsForDate: (date: string) => DayWorkout[];
   
   startWorkout: (dayWorkoutId: string) => void;
-  finishWorkout: () => void;
+  finishWorkout: (dayWorkoutId: string) => void;
   completeSet: (dayWorkoutId: string, exerciseId: string, setData: { weight: number; reps: number }) => void;
   completeExercise: (dayWorkoutId: string, exerciseId: string) => void;
   updateExerciseInWorkout: (dayWorkoutId: string, exerciseId: string, updates: Partial<CompletedExercise>) => void;
@@ -96,10 +96,10 @@ export const useStore = create<AppState>()(
         }));
       },
 
-      finishWorkout: () => {
+      finishWorkout: (dayWorkoutId) => {
         set((state) => ({
-          dayWorkouts: state.dayWorkouts.map((w) => 
-            w.status === 'in_progress' || w.status === 'pending'
+          dayWorkouts: state.dayWorkouts.map((w) =>
+            w.id === dayWorkoutId && w.status !== 'completed'
               ? { ...w, status: 'completed', completedAt: Date.now() }
               : w
           )
