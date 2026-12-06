@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Plus, Trash2, Edit2, X, Dumbbell, Target, Heart, Zap, Flame, Star, Award, Activity, Users, Shield, Link, Check, ChevronUp, ChevronDown } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { PillButton } from '../../shared/components';
-import { Routine, RoutineExercise, SupersetGroup, REST_TIMER_OPTIONS, PRESET_EXERCISES } from '../../shared/types';
-import { generateId } from '../../shared/utils/storage';
+import { Routine, RoutineExercise, SupersetGroup, PRESET_EXERCISES } from '../../shared/types';
+import { generateId, formatTime } from '../../shared/utils/format';
+import { t } from '../../i18n';
 
 const iconMap: Record<string, React.ReactNode> = {
   dumbbell: <Dumbbell className="w-5 h-5" />,
@@ -23,14 +24,14 @@ const defaultIcon = <Dumbbell className="w-5 h-5" />;
 function getExerciseIcon(exerciseName: string): React.ReactNode {
   const name = exerciseName.toLowerCase();
   
-  if (name.includes('sentadilla sumo') || name.includes('sentadilla bulgara') || name.includes('sentadilla')) return iconMap.activity;
-  if (name.includes('press militar') || name.includes('press banco') || name.includes('landmine')) return iconMap.target;
-  if (name.includes('peso muerto')) return iconMap.flame;
-  if (name.includes('dominadas')) return iconMap.users;
+  if (name.includes('sentadilla') || name.includes('squat')) return iconMap.activity;
+  if (name.includes('press') || name.includes('landmine')) return iconMap.target;
+  if (name.includes('peso muerto') || name.includes('deadlift')) return iconMap.flame;
+  if (name.includes('dominadas') || name.includes('pull-up')) return iconMap.users;
   if (name.includes('kettlebell') || name.includes('swings')) return iconMap.zap;
   if (name.includes('curl')) return iconMap.heart;
-  if (name.includes('tríceps')) return iconMap.zap;
-  if (name.includes('vuelos') || name.includes('posteriores') || name.includes('aperturas')) return iconMap.zap;
+  if (name.includes('tríceps') || name.includes('triceps')) return iconMap.zap;
+  if (name.includes('vuelos') || name.includes('posteriores') || name.includes('aperturas') || name.includes('fly')) return iconMap.zap;
   if (name.includes('dumbbell') || name.includes('snatch')) return iconMap.dumbbell;
   
   return defaultIcon;
@@ -47,11 +48,11 @@ export function RoutinesPage() {
       <div className="flex items-center justify-between">
         <h1 data-testid="routines-title" className="text-2xl font-bold text-text-primary flex items-center gap-2">
           <Dumbbell className="w-6 h-6 text-accent" />
-          Rutinas
+          {t('Routines')}
         </h1>
         <PillButton data-testid="new-routine-btn" variant="primary" onClick={() => setShowForm(true)}>
           <Plus className="w-4 h-4 mr-1" />
-          Nueva
+          {t('New')}
         </PillButton>
       </div>
 
@@ -80,8 +81,8 @@ export function RoutinesPage() {
             <div className="w-16 h-16 rounded-full bg-bg-surface flex items-center justify-center mb-4">
               <Dumbbell className="w-8 h-8 text-text-secondary" />
             </div>
-            <p className="text-text-secondary mb-2">No hay rutinas creadas</p>
-            <p className="text-text-secondary text-sm">Crea tu primera rutina para comenzar</p>
+            <p className="text-text-secondary mb-2">{t('No routines yet')}</p>
+            <p className="text-text-secondary text-sm">{t('Create your first routine to get started')}</p>
           </div>
         ) : (
           routines.map((routine) => (
@@ -189,7 +190,7 @@ function RoutineForm({ initialRoutine, onSave, onCancel }: RoutineFormProps) {
     <div className="p-4 rounded-card bg-bg-surface border border-border-subtle">
       <div className="flex items-center justify-between mb-4">
         <h3 data-testid="routine-form-title" className="text-lg font-semibold text-text-primary">
-          {initialRoutine ? 'Editar Rutina' : 'Nueva Rutina'}
+          {initialRoutine ? t('Edit routine') : t('New routine')}
         </h3>
         <button onClick={onCancel} className="p-2 rounded-full text-text-secondary hover:text-text-primary">
           <X className="w-5 h-5" />
@@ -198,20 +199,20 @@ function RoutineForm({ initialRoutine, onSave, onCancel }: RoutineFormProps) {
 
       <div className="flex flex-col gap-4">
         <div>
-          <label className="text-sm text-text-secondary mb-2 block">Nombre</label>
+          <label className="text-sm text-text-secondary mb-2 block">{t('Name')}</label>
           <input
             data-testid="routine-name-input"
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Nombre de la rutina"
+            placeholder={t('Routine name')}
             className="w-full h-12 px-4 bg-bg-elevated rounded-full border border-border-subtle text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-accent"
           />
         </div>
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-sm text-text-secondary">Ejercicios ({exercises.length})</label>
+            <label className="text-sm text-text-secondary">{t('Exercises (%1)', exercises.length)}</label>
             <div className="flex gap-2">
               <button
                 data-testid="add-superset-btn"
@@ -221,14 +222,14 @@ function RoutineForm({ initialRoutine, onSave, onCancel }: RoutineFormProps) {
                 }}
                 className="text-xs text-accent hover:underline flex items-center gap-1"
               >
-                <Link className="w-3 h-3" /> Superserie
+                <Link className="w-3 h-3" /> {t('Superset')}
               </button>
               <button
                 data-testid="add-exercise-btn"
                 onClick={() => setShowExerciseForm(true)}
                 className="text-xs text-accent hover:underline"
               >
-                + Agregar
+                + {t('Add')}
               </button>
             </div>
           </div>
@@ -296,8 +297,8 @@ function RoutineForm({ initialRoutine, onSave, onCancel }: RoutineFormProps) {
                   <span className="text-accent">{getExerciseIcon(exercise.name)}</span>
                   <span className="flex-1 text-text-primary">{exercise.name}</span>
                   <span className="text-text-secondary text-sm">{exercise.targetSets}x{exercise.targetReps}</span>
-                  <span className="text-text-secondary text-sm">{exercise.restSeconds === 90 ? '1:30' : '2:00'}</span>
-                  {exercise.toFailure && <span className="text-xs px-2 py-0.5 rounded-full bg-accent/20 text-accent">AF</span>}
+                  <span className="text-text-secondary text-sm">{formatTime(exercise.restSeconds)}</span>
+                  {exercise.toFailure && <span className="text-xs px-2 py-0.5 rounded-full bg-accent/20 text-accent">{t('TF')}</span>}
                   <button onClick={() => removeExercise(exercise.id)} className="p-1 text-text-secondary hover:text-danger">
                     <X className="w-4 h-4" />
                   </button>
@@ -306,7 +307,7 @@ function RoutineForm({ initialRoutine, onSave, onCancel }: RoutineFormProps) {
             })}
             
             {exercises.length === 0 && (
-              <p className="text-text-secondary text-sm text-center py-2">Sin ejercicios</p>
+              <p className="text-text-secondary text-sm text-center py-2">{t('No exercises')}</p>
             )}
           </div>
         </div>
@@ -331,9 +332,9 @@ function RoutineForm({ initialRoutine, onSave, onCancel }: RoutineFormProps) {
         )}
 
         <div className="flex gap-2">
-          <PillButton data-testid="cancel-routine-btn" variant="secondary" onClick={onCancel}>Cancelar</PillButton>
+          <PillButton data-testid="cancel-routine-btn" variant="secondary" onClick={onCancel}>{t('Cancel')}</PillButton>
           <PillButton data-testid="save-routine-btn" variant="primary" onClick={handleSave} disabled={!name.trim()}>
-            Guardar Rutina
+            {t('Save routine')}
           </PillButton>
         </div>
       </div>
@@ -349,7 +350,7 @@ interface SupersetFormProps {
 }
 
 function SupersetForm({ exercises, initialSuperset, onSave, onCancel }: SupersetFormProps) {
-  const [name, setName] = useState(initialSuperset?.name || `Superserie ${String.fromCharCode(65 + Math.floor(Math.random() * 26))}`);
+  const [name, setName] = useState(initialSuperset?.name || t('Superset %1', String.fromCharCode(65 + Math.floor(Math.random() * 26))));
   const [selectedExerciseIds, setSelectedExerciseIds] = useState<string[]>(initialSuperset?.exerciseIds || []);
   const [restBetweenExercises, setRestBetweenExercises] = useState(initialSuperset?.restBetweenExercises || 30);
 
@@ -379,7 +380,7 @@ function SupersetForm({ exercises, initialSuperset, onSave, onCancel }: Superset
       <div className="flex items-center justify-between mb-4">
         <h4 className="text-sm font-semibold text-text-primary flex items-center gap-2">
           <Link className="w-4 h-4 text-accent" />
-          {initialSuperset ? 'Editar Superserie' : 'Nueva Superserie'}
+          {initialSuperset ? t('Edit superset') : t('New superset')}
         </h4>
         <button onClick={onCancel} className="p-1 rounded-full text-text-secondary hover:text-text-primary">
           <X className="w-4 h-4" />
@@ -388,19 +389,19 @@ function SupersetForm({ exercises, initialSuperset, onSave, onCancel }: Superset
 
       <div className="flex flex-col gap-3">
         <div>
-          <label className="text-xs text-text-secondary mb-1 block">Nombre</label>
+          <label className="text-xs text-text-secondary mb-1 block">{t('Name')}</label>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Nombre de la superserie"
+            placeholder={t('Superset name')}
             className="w-full h-10 px-4 bg-bg-deep rounded-full border border-border-subtle text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-accent"
           />
         </div>
 
         <div>
           <label className="text-xs text-text-secondary mb-2 block">
-            Seleccionar ejercicios ({selectedExerciseIds.length} seleccionados, mínimo 2)
+            {t('Select exercises (%1 selected, minimum 2)', selectedExerciseIds.length)}
           </label>
           <div className="flex flex-col gap-2 max-h-48 overflow-y-auto">
             {exercises.map((exercise) => (
@@ -421,13 +422,13 @@ function SupersetForm({ exercises, initialSuperset, onSave, onCancel }: Superset
               </button>
             ))}
             {exercises.length === 0 && (
-              <p className="text-text-secondary text-sm text-center py-2">No hay ejercicios disponibles</p>
+              <p className="text-text-secondary text-sm text-center py-2">{t('No exercises available')}</p>
             )}
           </div>
         </div>
 
         <div>
-          <label className="text-xs text-text-secondary mb-1 block">Descanso entre ejercicios</label>
+          <label className="text-xs text-text-secondary mb-1 block">{t('Rest between exercises')}</label>
           <div className="flex gap-2">
             <button
               onClick={() => setRestBetweenExercises(60)}
@@ -457,14 +458,14 @@ function SupersetForm({ exercises, initialSuperset, onSave, onCancel }: Superset
         </div>
 
         <div className="flex gap-2">
-          <PillButton variant="secondary" size="sm" onClick={onCancel}>Cancelar</PillButton>
+          <PillButton variant="secondary" size="sm" onClick={onCancel}>{t('Cancel')}</PillButton>
           <PillButton 
             variant="primary" 
             size="sm" 
             onClick={handleSave} 
             disabled={selectedExerciseIds.length < 2}
           >
-            {initialSuperset ? 'Guardar' : 'Crear Superserie'}
+            {initialSuperset ? t('Save') : t('Create superset')}
           </PillButton>
         </div>
       </div>
@@ -487,7 +488,7 @@ function ExerciseForm({ onSave, onCancel }: ExerciseFormProps) {
   const [toFailure, setToFailure] = useState(false);
 
   const handleSave = () => {
-    const name = selectedPreset || customName.trim();
+    const name = selectedPreset ? t(selectedPreset) : customName.trim();
     if (!name) return;
     
     const exercise: RoutineExercise = {
@@ -510,7 +511,7 @@ function ExerciseForm({ onSave, onCancel }: ExerciseFormProps) {
   return (
     <div className="p-4 rounded-card bg-bg-elevated border border-border-subtle">
       <div className="flex items-center justify-between mb-4">
-        <h4 className="text-sm font-semibold text-text-primary">Agregar Ejercicio</h4>
+        <h4 className="text-sm font-semibold text-text-primary">{t('Add exercise')}</h4>
         <button onClick={onCancel} className="p-1 rounded-full text-text-secondary hover:text-text-primary">
           <X className="w-4 h-4" />
         </button>
@@ -518,7 +519,7 @@ function ExerciseForm({ onSave, onCancel }: ExerciseFormProps) {
 
       <div className="flex flex-col gap-3">
         <div>
-          <label className="text-xs text-text-secondary mb-2 block">Ejercicios Predefinidos</label>
+          <label className="text-xs text-text-secondary mb-2 block">{t('Preset exercises')}</label>
           <div data-testid="preset-exercises" className="flex flex-wrap gap-2">
             {PRESET_EXERCISES.map((preset) => (
               <button
@@ -532,7 +533,7 @@ function ExerciseForm({ onSave, onCancel }: ExerciseFormProps) {
                 }`}
               >
                 <span className="text-accent">{getExerciseIcon(preset)}</span>
-                {preset}
+                {t(preset)}
               </button>
             ))}
           </div>
@@ -540,12 +541,12 @@ function ExerciseForm({ onSave, onCancel }: ExerciseFormProps) {
 
         <div className="flex items-center gap-2">
           <div className="flex-1 h-px bg-border-subtle" />
-          <span className="text-text-secondary text-xs">O</span>
+          <span className="text-text-secondary text-xs">{t('OR')}</span>
           <div className="flex-1 h-px bg-border-subtle" />
         </div>
 
         <div>
-          <label className="text-xs text-text-secondary mb-1 block">Ejercicio Personalizado</label>
+          <label className="text-xs text-text-secondary mb-1 block">{t('Custom exercise')}</label>
           <input
             data-testid="custom-exercise-input"
             type="text"
@@ -554,14 +555,14 @@ function ExerciseForm({ onSave, onCancel }: ExerciseFormProps) {
               setCustomName(e.target.value);
               setSelectedPreset('');
             }}
-            placeholder="Escribe el nombre del ejercicio"
+            placeholder={t('Type the exercise name')}
             className="w-full h-10 px-4 bg-bg-deep rounded-full border border-border-subtle text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-accent"
           />
         </div>
 
         <div className="flex gap-4">
           <div className="flex-1">
-            <label className="text-xs text-text-secondary mb-1 block">Series</label>
+            <label className="text-xs text-text-secondary mb-1 block">{t('Sets')}</label>
             <div data-testid="sets-control" className="flex items-center gap-2">
               <button onClick={() => setTargetSets(Math.max(1, targetSets - 1))} className="w-8 h-8 rounded-full bg-bg-surface text-text-secondary">-</button>
               <span className="text-text-primary font-mono w-8 text-center">{targetSets}</span>
@@ -569,7 +570,7 @@ function ExerciseForm({ onSave, onCancel }: ExerciseFormProps) {
             </div>
           </div>
           <div className="flex-1">
-            <label className="text-xs text-text-secondary mb-1 block">Repeticiones</label>
+            <label className="text-xs text-text-secondary mb-1 block">{t('Reps')}</label>
             <div data-testid="reps-control" className="flex items-center gap-2">
               <button onClick={() => setTargetReps(Math.max(1, targetReps - 1))} className="w-8 h-8 rounded-full bg-bg-surface text-text-secondary">-</button>
               <span className="text-text-primary font-mono w-8 text-center">{targetReps}</span>
@@ -579,9 +580,12 @@ function ExerciseForm({ onSave, onCancel }: ExerciseFormProps) {
         </div>
 
         <div className="flex items-center justify-between">
-          <label className="text-sm text-text-secondary">Al fallo</label>
+          <label className="text-sm text-text-secondary">{t('To failure')}</label>
           <button
             data-testid="failure-toggle"
+            role="switch"
+            aria-checked={toFailure}
+            aria-label={t('To failure')}
             onClick={() => setToFailure(!toFailure)}
             className={`w-12 h-7 rounded-full relative transition-all ${toFailure ? 'bg-accent' : 'bg-bg-surface'}`}
           >
@@ -590,7 +594,7 @@ function ExerciseForm({ onSave, onCancel }: ExerciseFormProps) {
         </div>
 
         <div>
-          <label className="text-xs text-text-secondary mb-1 block">Descanso</label>
+          <label className="text-xs text-text-secondary mb-1 block">{t('Rest')}</label>
           <div data-testid="rest-selector" className="flex gap-2">
             <button
               onClick={() => setRestSeconds(90)}
@@ -612,7 +616,7 @@ function ExerciseForm({ onSave, onCancel }: ExerciseFormProps) {
         </div>
 
         <div className="flex gap-2">
-          <PillButton variant="secondary" size="sm" onClick={onCancel}>Cancelar</PillButton>
+          <PillButton variant="secondary" size="sm" onClick={onCancel}>{t('Cancel')}</PillButton>
           <PillButton 
             data-testid="add-exercise-confirm-btn"
             variant="primary" 
@@ -620,15 +624,13 @@ function ExerciseForm({ onSave, onCancel }: ExerciseFormProps) {
             onClick={handleSave} 
             disabled={!selectedPreset && !customName.trim()}
           >
-            Agregar
+            {t('Add')}
           </PillButton>
         </div>
       </div>
     </div>
   );
 }
-
-const ROUTINE_ICONS = ['dumbbell', 'users', 'shield', 'zap', 'flame', 'award'];
 
 interface RoutineCardProps {
   routine: Routine;
@@ -660,9 +662,9 @@ function RoutineCard({ routine, isExpanded, onToggle, onEdit, onDelete }: Routin
         <div className="flex-1" onClick={onToggle}>
           <h3 data-testid="routine-name" className="text-text-primary font-semibold">{routine.name}</h3>
           <p data-testid="routine-exercises-count" className="text-text-secondary text-sm">
-            {routine.exercises.length} ejercicios
+            {t('%1 exercises', routine.exercises.length)}
             {routine.supersets && routine.supersets.length > 0 && (
-              <span className="ml-2 text-accent">· {routine.supersets.length} superserie{routine.supersets.length > 1 ? 's' : ''}</span>
+              <span className="ml-2 text-accent">· {routine.supersets.length > 1 ? t('%1 supersets', routine.supersets.length) : t('%1 superset', routine.supersets.length)}</span>
             )}
           </p>
         </div>
@@ -736,22 +738,22 @@ function RoutineCard({ routine, isExpanded, onToggle, onEdit, onDelete }: Routin
                 <span className="flex-1 text-text-primary font-medium">{routine.exercises[activeExercise].name}</span>
                 {getSupersetForExercise(routine.exercises[activeExercise].id) && (
                   <span className="text-xs px-2 py-0.5 rounded-full bg-accent/20 text-accent flex items-center gap-1">
-                    <Link className="w-3 h-3" /> Superserie
+                    <Link className="w-3 h-3" /> {t('Superset')}
                   </span>
                 )}
               </div>
               <div className="flex gap-4 mt-2 text-sm">
                 <span className="text-text-secondary">
-                  <span className="text-text-primary font-mono">{routine.exercises[activeExercise].targetSets}</span> series
+                  <span className="text-text-primary font-mono">{routine.exercises[activeExercise].targetSets}</span> {t('sets')}
                 </span>
                 <span className="text-text-secondary">
                   <span className="text-text-primary font-mono">{routine.exercises[activeExercise].targetReps}</span> reps
                 </span>
                 <span className="text-text-secondary">
-                  Descanso: <span className="text-text-primary font-mono">{routine.exercises[activeExercise].restSeconds === 90 ? '1:30' : '2:00'}</span>
+                  {t('Rest')}: <span className="text-text-primary font-mono">{formatTime(routine.exercises[activeExercise].restSeconds)}</span>
                 </span>
                 {routine.exercises[activeExercise].toFailure && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-accent/20 text-accent">Al fallo</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-accent/20 text-accent">{t('To failure')}</span>
                 )}
               </div>
             </div>
