@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Ícono de app instalada: fondo a sangre y logo dentro de la zona segura (Android recorta los bordes) -->
+  <rect width="64" height="64" fill="#0C5C24"/>
+  <g transform="translate(12.8 12.8) scale(0.6)" fill="none" stroke="#FFE600" stroke-width="3" stroke-linecap="square">
+    <path d="M6 18V6h12M46 6h12v12M58 46v12H46M18 58H6V46M32 2v6M32 56v6M22 32h20"/>
+    <g fill="#FFE600" stroke="none">
+      <rect x="16" y="22" width="5" height="20"/>
+      <rect x="43" y="22" width="5" height="20"/>
+      <rect x="10" y="26" width="4" height="12"/>
+      <rect x="50" y="26" width="4" height="12"/>
+    </g>
+  </g>
+</svg>

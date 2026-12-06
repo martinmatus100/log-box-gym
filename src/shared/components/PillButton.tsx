@@ -24,7 +24,8 @@ export function PillButton({
   const variantStyles = {
     primary: 'bg-transparent text-accent hover:bg-accent/10 border-2 border-accent',
     secondary: 'bg-transparent text-text-primary hover:bg-bg-elevated border-2 border-border-subtle',
-    danger: 'bg-transparent text-danger hover:bg-danger/10 border-2 border-danger',
+    // Fondo oscuro translúcido: el rojo solo se pierde sobre el verde o rosado, y el relleno sólido no pega con el lente
+    danger: 'bg-black/40 text-[#FF6B6B] hover:bg-black/55 border border-danger shadow-[0_0_8px_rgb(255_59_59/0.45)]',
     ghost: 'bg-transparent text-text-secondary hover:text-text-primary border-2 border-transparent',
   };
 

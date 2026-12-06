@@ -1,80 +1,80 @@
 import { useState, useEffect, useRef } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Play, Check, X, Zap, Link, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Play, Check, X, Zap, Link, Wallet } from 'lucide-react';
 import { useStore } from '../../store/useStore';
-import { formatDate, formatTime } from '../../shared/utils/storage';
+import { formatTime, formatMoney, formatDisplayDate, generateId } from '../../shared/utils/format';
+import { t } from '../../i18n';
 import { Routine, DayWorkout, CompletedExercise, CompletedSet } from '../../shared/types';
-import { generateId } from '../../shared/utils/storage';
 import { PillButton } from '../../shared/components';
 
-export function CalendarPage() {
-  const { selectedDate, selectDate, getDayWorkoutsForDate, deleteDayWorkout, startWorkout, finishWorkout } = useStore();
-  const [isCalendarCollapsed, setIsCalendarCollapsed] = useState(true);
-  
+export function TrainingPage() {
+  const { selectedDate, getDayWorkoutsForDate, deleteDayWorkout, startWorkout, finishWorkout } = useStore();
   const dayWorkouts = getDayWorkoutsForDate(selectedDate);
-  const today = formatDate(new Date());
-  const currentDate = new Date(selectedDate + 'T00:00:00');
-  const weekStart = new Date(currentDate);
-  weekStart.setDate(currentDate.getDate() - currentDate.getDay());
-  const weekDays = Array.from({ length: 7 }, (_, i) => {
-    const date = new Date(weekStart);
-    date.setDate(weekStart.getDate() + i);
-    return date;
-  });
-  
-  const monthYear = currentDate.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-  
-  const dayNames: Record<number, string> = { 0: 'Dom', 1: 'Lun', 2: 'Mar', 3: 'Mié', 4: 'Jue', 5: 'Vie', 6: 'Sáb' };
-  
+
   return (
     <div className="flex flex-col min-h-full pb-24">
-      <div className="p-4 pb-2">
-        <h1 data-testid="calendar-title" className="text-2xl font-bold text-text-primary flex items-center gap-2">
-          Calendario
+      <div className="p-4">
+        <h1 data-testid="training-title" className="text-2xl font-bold text-text-primary flex items-center gap-2">
+          {t('Train')}
         </h1>
       </div>
-      
-      <div className="p-4">
-        <div
-          data-testid="toggle-calendar-btn"
-          onClick={() => setIsCalendarCollapsed(!isCalendarCollapsed)}
-          className="w-full flex items-center justify-between mb-3 p-2 rounded-card bg-bg-surface border border-border-subtle cursor-pointer active:scale-98"
-        >
-          <div className="flex items-center gap-2">
-            <button data-testid="prev-week-btn" onClick={(e) => { e.stopPropagation(); const d = new Date(currentDate); d.setDate(currentDate.getDate() - 7); selectDate(formatDate(d)); }} className="p-1 rounded-full bg-bg-elevated text-text-secondary active:scale-95">
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-            <span className="text-sm font-semibold text-text-primary capitalize">{monthYear}</span>
-            <button data-testid="next-week-btn" onClick={(e) => { e.stopPropagation(); const d = new Date(currentDate); d.setDate(currentDate.getDate() + 7); selectDate(formatDate(d)); }} className="p-1 rounded-full bg-bg-elevated text-text-secondary active:scale-95">
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <div className="flex items-center gap-2">
-            {selectedDate !== today && <button data-testid="go-to-today-btn" onClick={(e) => { e.stopPropagation(); selectDate(formatDate(new Date())); }} className="text-[10px] text-accent">Ir a hoy</button>}
-            {isCalendarCollapsed ? <ChevronDown className="w-4 h-4 text-text-secondary" /> : <ChevronUp className="w-4 h-4 text-text-secondary" />}
-          </div>
-        </div>
-        
-        {!isCalendarCollapsed && (
-          <div data-testid="week-days-grid" className="grid grid-cols-7 gap-1.5 mb-4">
-            {weekDays.map((date) => {
-              const dateStr = formatDate(date);
-              const isSelected = dateStr === selectedDate;
-              const isToday = dateStr === today;
-              const hasWorkout = getDayWorkoutsForDate(dateStr).length > 0;
-              
-              return (
-                <button key={dateStr} data-testid={`day-cell-${dateStr}`} onClick={() => selectDate(dateStr)} className={`flex flex-col items-center p-2 rounded-card active:scale-95 ${isSelected ? 'bg-accent text-bg-deep' : isToday ? 'bg-accent-glow border border-accent' : 'bg-bg-surface'}`}>
-                  <span className={`text-[10px] font-medium ${isSelected ? '' : 'text-text-secondary'}`}>{dayNames[date.getDay()]}</span>
-                  <span className={`text-sm font-bold mt-0.5 ${isSelected ? '' : 'text-text-primary'}`}>{date.getDate()}</span>
-                  {hasWorkout && !isSelected && <div className="w-1.5 h-1.5 rounded-full bg-accent mt-0.5" />}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-      
+
       <DayWorkoutsList date={selectedDate} dayWorkouts={dayWorkouts} onDelete={deleteDayWorkout} onStart={startWorkout} onFinish={finishWorkout} />
+    </div>
+  );
+}
+
+function PaymentModal({ date, onClose }: { date: string; onClose: () => void }) {
+  const addPayment = useStore((s) => s.addPayment);
+  const payments = useStore((s) => s.payments);
+  const amountFor = (d: string) => payments.find((p) => p.date === d)?.amount;
+  const [amount, setAmount] = useState(() => String(amountFor(date) ?? ''));
+  const [paymentDate, setPaymentDate] = useState(date);
+  const isEditing = amountFor(paymentDate) !== undefined;
+  const value = parseFloat(amount);
+  const isValid = Number.isFinite(value) && value > 0 && /^\d{4}-\d{2}-\d{2}$/.test(paymentDate);
+
+  const save = () => {
+    if (!isValid) return;
+    addPayment({ id: generateId(), date: paymentDate, amount: value });
+    onClose();
+  };
+
+  return (
+    // z-[60]: por encima del header y la barra inferior (z-50), que tapaban los botones
+    <div className="fixed inset-0 bg-bg-deep/80 z-[60] flex items-end justify-center">
+      <div data-testid="payment-modal" role="dialog" aria-labelledby="payment-title" className="w-full max-w-lg bg-bg-surface rounded-t-card p-4">
+        <h3 id="payment-title" className="text-lg font-semibold text-text-primary mb-4">{isEditing ? t('Edit payment') : t('Gym payment')}</h3>
+        <label htmlFor="payment-date" className="text-xs text-text-secondary mb-1 block">{t('Date')} *</label>
+        <input
+          id="payment-date"
+          data-testid="payment-date-input"
+          type="date"
+          value={paymentDate}
+          onChange={(e) => {
+            setPaymentDate(e.target.value);
+            const existing = amountFor(e.target.value);
+            if (existing !== undefined) setAmount(String(existing));
+          }}
+          className="w-full h-12 px-3 mb-4 bg-bg-elevated rounded-card border border-border-subtle text-text-primary focus:outline-none focus:border-accent text-center font-mono [color-scheme:dark]"
+        />
+        <label htmlFor="payment-amount" className="text-xs text-text-secondary mb-1 block">{t('Amount')} *</label>
+        <input
+          id="payment-amount"
+          data-testid="payment-amount-input"
+          type="number"
+          inputMode="decimal"
+          min="0"
+          autoFocus
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && save()}
+          className="w-full h-12 px-3 mb-4 bg-bg-elevated rounded-card border border-border-subtle text-text-primary focus:outline-none focus:border-accent text-center font-mono text-lg"
+        />
+        <div className="flex gap-2">
+          <PillButton variant="secondary" className="flex-1" onClick={onClose}>{t('Cancel')}</PillButton>
+          <PillButton data-testid="save-payment-btn" variant="primary" className="flex-1" onClick={save} disabled={!isValid}>{t('Save')}</PillButton>
+        </div>
+      </div>
     </div>
   );
 }
@@ -82,7 +82,9 @@ export function CalendarPage() {
 function DayWorkoutsList({ date, dayWorkouts, onDelete, onStart, onFinish }: any) {
   const { routines, addDayWorkout } = useStore();
   const [showAddRoutine, setShowAddRoutine] = useState(false);
-  
+  const [showPayment, setShowPayment] = useState(false);
+  const paidToday = useStore((s) => s.payments.filter((p) => p.date === date).reduce((sum, p) => sum + p.amount, 0));
+
   const inProgressWorkout = dayWorkouts.find((w: any) => w.status === 'in_progress');
   
   const handleAddRoutine = (routine: Routine) => {
@@ -119,19 +121,30 @@ function DayWorkoutsList({ date, dayWorkouts, onDelete, onStart, onFinish }: any
     <div className="flex-1 px-4">
       <div className="flex items-center justify-between mb-4">
         <h2 data-testid="date-title" className="text-lg font-semibold text-text-primary">
-          {new Date(date + 'T00:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}
+          {formatDisplayDate(date, { weekday: 'long', day: 'numeric', month: 'long' })}
         </h2>
-        <span data-testid="day-workouts-count" className="text-sm text-text-secondary">{dayWorkouts.length} rutinas</span>
+        <span data-testid="day-workouts-count" className="text-sm text-text-secondary">{t('%1 routines', dayWorkouts.length)}</span>
       </div>
-      
+
+      <button
+        data-testid="gym-payment-btn"
+        type="button"
+        onClick={() => setShowPayment(true)}
+        className="mb-4 h-9 px-3 inline-flex items-center gap-2 rounded-card border border-pay/50 text-pay text-xs active:scale-95"
+      >
+        <Wallet className="w-4 h-4" />
+        {paidToday > 0 ? t('Fee paid: %1', formatMoney(paidToday)) : t('Gym payment')}
+      </button>
+      {showPayment && <PaymentModal date={date} onClose={() => setShowPayment(false)} />}
+
       {dayWorkouts.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 text-center">
           <div className="w-16 h-16 rounded-full bg-bg-surface flex items-center justify-center mb-4">
             <Plus className="w-8 h-8 text-text-secondary" />
           </div>
-          <p className="text-text-secondary mb-4">No hay rutinas para este día</p>
+          <p className="text-text-secondary mb-4">{t('No routines for this day')}</p>
           <PillButton data-testid="add-routine-btn" variant="primary" onClick={() => setShowAddRoutine(true)}>
-            <Plus className="w-4 h-4 mr-2" />Agregar Rutina
+            <Plus className="w-4 h-4 mr-2" />{t('Add routine')}
           </PillButton>
         </div>
       ) : (
@@ -141,44 +154,44 @@ function DayWorkoutsList({ date, dayWorkouts, onDelete, onStart, onFinish }: any
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-text-primary font-semibold">{workout.routineName}</h3>
-                  <p className="text-text-secondary text-sm">{workout.exercises.length} ejercicios</p>
+                  <p className="text-text-secondary text-sm">{t('%1 exercises', workout.exercises.length)}</p>
                 </div>
                 <div className="flex gap-2">
                   {workout.status === 'completed' ? (
-                    <span className="px-3 py-1 rounded-full bg-accent/20 text-accent text-sm">Completado</span>
+                    <span className="px-3 py-1 rounded-full bg-accent/20 text-accent text-sm">{t('Completed')}</span>
                   ) : (
                     <PillButton data-testid="start-workout-btn" variant="primary" size="sm" onClick={() => onStart(workout.id)}>
-                      <Play className="w-4 h-4 mr-1" />Iniciar
+                      <Play className="w-4 h-4 mr-1" />{t('Start')}
                     </PillButton>
                   )}
-                  <button data-testid="delete-workout-btn" onClick={() => onDelete(workout.id)} className="p-2 rounded-full text-text-secondary hover:text-danger">×</button>
+                  <button data-testid="delete-workout-btn" aria-label={t('Delete routine')} onClick={() => onDelete(workout.id)} className="p-2 rounded-full text-text-secondary hover:text-danger">×</button>
                 </div>
               </div>
             </div>
           ))}
           <PillButton variant="secondary" onClick={() => setShowAddRoutine(true)}>
-            <Plus className="w-4 h-4 mr-2" />Agregar Otra Rutina
+            <Plus className="w-4 h-4 mr-2" />{t('Add another routine')}
           </PillButton>
         </div>
       )}
       
       {showAddRoutine && (
-        <div className="fixed inset-0 bg-bg-deep/80 z-50 flex items-end justify-center">
+        <div className="fixed inset-0 bg-bg-deep/80 z-[60] flex items-end justify-center">
           <div data-testid="select-routine-modal" className="w-full max-w-lg bg-bg-surface rounded-t-card p-4 max-h-[80vh] overflow-y-auto">
-            <h3 className="text-lg font-semibold text-text-primary mb-4">Seleccionar Rutina</h3>
+            <h3 className="text-lg font-semibold text-text-primary mb-4">{t('Select routine')}</h3>
             {routines.length === 0 ? (
-              <p className="text-text-secondary text-center py-4">No hay rutinas creadas. Crea una primero.</p>
+              <p className="text-text-secondary text-center py-4">{t('No routines yet. Create one first.')}</p>
             ) : (
               <div className="flex flex-col gap-2">
                 {routines.map((routine: any) => (
                   <button key={routine.id} data-testid={`routine-option-${routine.id}`} onClick={() => handleAddRoutine(routine)} className="p-4 rounded-card bg-bg-elevated text-left hover:bg-border-subtle">
                     <h4 className="text-text-primary font-medium">{routine.name}</h4>
-                    <p className="text-text-secondary text-sm">{routine.exercises.length} ejercicios</p>
+                    <p className="text-text-secondary text-sm">{t('%1 exercises', routine.exercises.length)}</p>
                   </button>
                 ))}
               </div>
             )}
-            <PillButton variant="secondary" className="w-full mt-4" onClick={() => setShowAddRoutine(false)}>Cancelar</PillButton>
+            <PillButton variant="secondary" className="w-full mt-4" onClick={() => setShowAddRoutine(false)}>{t('Cancel')}</PillButton>
           </div>
         </div>
       )}
@@ -187,7 +200,7 @@ function DayWorkoutsList({ date, dayWorkouts, onDelete, onStart, onFinish }: any
 }
 
 function WorkoutRunner({ workout, onFinish }: any) {
-  const { dayWorkouts, routines, completeSet, updateExerciseInWorkout } = useStore();
+  const { dayWorkouts, routines, completeSet } = useStore();
   const currentWorkout = dayWorkouts.find((w: any) => w.id === workout.id) || workout;
   const currentRoutine = routines.find((r) => r.id === currentWorkout.routineId);
   const supersets = currentRoutine?.supersets || [];
@@ -297,7 +310,7 @@ function WorkoutRunner({ workout, onFinish }: any) {
   
   const handleFinish = () => {
     skipTimer();
-    onFinish();
+    onFinish(currentWorkout.id);
   };
   
   if (!currentExercise) return null;
@@ -305,13 +318,16 @@ function WorkoutRunner({ workout, onFinish }: any) {
   const completedSetsCount = currentExercise.completedSets?.length || 0;
   const progressPercent = currentExercise.targetSets > 0 ? (completedSetsCount / currentExercise.targetSets) * 100 : 0;
   const nextSetNumber = completedSetsCount + 1;
+  const lastSet: CompletedSet | undefined = currentExercise.completedSets?.[completedSetsCount - 1];
+  // Peso corporal se guarda como weight = 0
+  const isBodyweight = weight !== '' && parseFloat(weight) === 0;
   
   return (
     <div className="flex-1 px-4">
       <div className="flex items-center justify-between mb-4">
         <h2 data-testid="workout-routine-name" className="text-lg font-semibold text-text-primary">{currentWorkout.routineName}</h2>
-        <PillButton data-testid="finish-workout-btn" variant="danger" size="sm" onClick={handleFinish}>
-          <X className="w-3 h-3 mr-1" />Finalizar
+        <PillButton data-testid="finish-workout-btn" variant="danger" size="sm" onClick={handleFinish} className="!min-h-0 !min-w-0 h-7 px-2.5 text-xs uppercase tracking-wider">
+          <X className="w-3 h-3 mr-1" />{t('Finish')}
         </PillButton>
       </div>
       
@@ -329,7 +345,7 @@ function WorkoutRunner({ workout, onFinish }: any) {
                   data-testid={`superset-badge-${superset.id}`}
                   className={`px-3 py-2 rounded-card text-xs font-medium flex items-center gap-2 ${
                     isComplete
-                      ? 'bg-green-500/20 border border-green-500/50 text-green-400'
+                      ? 'bg-success/20 border border-success/50 text-success'
                       : isActive 
                         ? 'bg-accent/20 border border-accent text-accent' 
                         : 'bg-bg-elevated border border-border-subtle text-text-secondary'
@@ -361,17 +377,17 @@ function WorkoutRunner({ workout, onFinish }: any) {
                 onClick={() => setExerciseIndex(i)}
                 className={`flex-shrink-0 px-3 py-2 rounded-full text-sm transition-all whitespace-nowrap flex items-center gap-1.5 ${
                   i === exerciseIndex 
-                    ? 'bg-accent text-bg-deep' 
+                    ? 'rounded-card bg-accent/20 border border-accent text-accent' 
                     : ex.isCompleted || supersetComplete
-                      ? 'bg-green-500/20 text-green-400' 
-                      : 'bg-bg-surface text-text-secondary'
+                      ? 'bg-success/20 border border-transparent text-success' 
+                      : 'bg-bg-surface border border-transparent text-text-secondary'
                 }`}
               >
                 {isSupersetExercise && <Link className="w-3 h-3" />}
                 {(ex.isCompleted || supersetComplete) && <Check className="w-3 h-3" />}
                 <span className="max-w-[100px] truncate">{ex.name}</span>
                 {isSupersetExercise && (
-                  <span className="text-[10px] opacity-70">{supersetIndex}/{totalInSuperset}</span>
+                  <span className="text-xs opacity-70">{supersetIndex}/{totalInSuperset}</span>
                 )}
               </button>
             );
@@ -381,11 +397,11 @@ function WorkoutRunner({ workout, onFinish }: any) {
       
       {activeTimer && (
         <div data-testid="rest-timer" className="mb-4 p-4 rounded-card bg-accent-glow border-2 border-accent text-center">
-          <p className="text-accent font-medium mb-1">Descanso</p>
+          <p className="text-accent font-medium mb-1">{t('Rest')}</p>
           <p className="font-mono text-4xl font-bold text-text-primary">{formatTime(activeTimer.time)}</p>
           <div className="mt-3 flex justify-center gap-2">
             <button onClick={() => setActiveTimer(prev => prev ? { ...prev, time: prev.time + 15 } : null)} className="px-4 py-2 rounded-full bg-bg-elevated text-text-secondary text-sm">+15s</button>
-            <button data-testid="skip-timer-btn" onClick={skipTimer} className="px-4 py-2 rounded-full bg-danger text-white text-sm">Saltar</button>
+            <button data-testid="skip-timer-btn" onClick={skipTimer} className="px-4 py-2 rounded-full bg-danger text-white text-sm">{t('Skip')}</button>
           </div>
         </div>
       )}
@@ -400,30 +416,30 @@ function WorkoutRunner({ workout, onFinish }: any) {
           )}
           {currentExercise.toFailure && (
             <span className="px-2 py-0.5 rounded-full bg-accent/20 text-accent text-xs font-medium flex items-center gap-1">
-              <Zap className="w-3 h-3" />Al fallo
+              <Zap className="w-3 h-3" />{t('To failure')}
             </span>
           )}
         </div>
         <p className="text-text-secondary mb-2">
-          {completedSetsCount}/{currentExercise.targetSets} series × {currentExercise.targetReps} reps
+          {t('%1/%2 sets × %3 reps', completedSetsCount, currentExercise.targetSets, currentExercise.targetReps)}
         </p>
         
         {getCurrentSuperset() && (() => {
           const supersetProgress = getSupersetProgress(getCurrentSuperset()!.id);
           const isComplete = supersetProgress.completed === supersetProgress.total;
           return (
-            <div data-testid="superset-progress" className={`mb-3 p-2 rounded-card ${isComplete ? 'bg-green-500/10 border border-green-500/30' : 'bg-accent/10 border border-accent/30'}`}>
+            <div data-testid="superset-progress" className={`mb-3 p-2 rounded-card ${isComplete ? 'bg-success/10 border border-success/30' : 'bg-accent/10 border border-accent/30'}`}>
               <div className="flex items-center justify-between text-xs">
-                <span className={`font-medium ${isComplete ? 'text-green-400' : 'text-accent'}`}>
-                  {isComplete ? '¡Superserie completada!' : 'Progreso superserie'}
+                <span className={`font-medium ${isComplete ? 'text-success' : 'text-accent'}`}>
+                  {isComplete ? t('Superset completed!') : t('Superset progress')}
                 </span>
-                <span className={`font-mono ${isComplete ? 'text-green-400' : 'text-accent'}`}>
-                  {supersetProgress.completed}/{supersetProgress.total} ejercicios
+                <span className={`font-mono ${isComplete ? 'text-success' : 'text-accent'}`}>
+                  {t('%1/%2 exercises', supersetProgress.completed, supersetProgress.total)}
                 </span>
               </div>
               <div className="mt-2 h-2 bg-bg-elevated rounded-full overflow-hidden">
                 <div 
-                  className={`h-full transition-all duration-300 ${isComplete ? 'bg-green-500' : 'bg-accent'}`}
+                  className={`h-full transition-all duration-300 ${isComplete ? 'bg-success' : 'bg-accent'}`}
                   style={{ width: `${supersetProgress.percent}%` }}
                 />
               </div>
@@ -433,7 +449,7 @@ function WorkoutRunner({ workout, onFinish }: any) {
         
         <div data-testid="exercise-progress" className="mb-4">
           <div className="flex justify-between text-xs text-text-secondary mb-1">
-            <span>Progreso de series</span>
+            <span>{t('Set progress')}</span>
             <span>{completedSetsCount}/{currentExercise.targetSets}</span>
           </div>
           <div className="h-3 bg-bg-elevated rounded-full overflow-hidden">
@@ -443,13 +459,13 @@ function WorkoutRunner({ workout, onFinish }: any) {
         
         {completedSetsCount > 0 && (
           <div className="mb-4">
-            <p className="text-xs text-text-secondary mb-2">Series completadas:</p>
+            <p className="text-xs text-text-secondary mb-2">{t('Completed sets:')}</p>
             <div className="flex flex-wrap gap-2">
               {currentExercise.completedSets.map((set: CompletedSet) => (
                 <div key={set.setNumber} className="px-3 py-2 rounded-card bg-bg-elevated border border-border-subtle">
-                  <span className="text-xs text-text-secondary">Serie {set.setNumber}</span>
+                  <span className="text-xs text-text-secondary">{t('Set %1', set.setNumber)}</span>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-sm font-bold text-accent">{set.weight}kg</span>
+                    <span className="text-sm font-bold text-accent">{set.weight === 0 ? t('BW') : `${set.weight}kg`}</span>
                     <span className="text-xs text-text-secondary">×{set.reps}</span>
                   </div>
                 </div>
@@ -459,35 +475,54 @@ function WorkoutRunner({ workout, onFinish }: any) {
         )}
         
         <div className="mb-4">
-          <p className="text-xs text-text-secondary mb-2">Serie {nextSetNumber} de {currentExercise.targetSets}</p>
+          <p className="text-xs text-text-secondary mb-2">{t('Set %1 of %2', nextSetNumber, currentExercise.targetSets)}</p>
           
+          <label htmlFor="weight-input" className="text-xs text-text-secondary mb-1 block">{t('Weight (kg)')} *</label>
+          {/* Input flexible; los botones tienen ancho fijo e igual entre sí */}
           <div className="flex gap-2 mb-3">
-            <div className="flex-1">
-              <label className="text-xs text-text-secondary mb-1 block">Peso (kg) *</label>
-              <input 
-                data-testid="weight-input" 
-                type="number" 
-                value={weight} 
-                onChange={(e) => setWeight(e.target.value)} 
-                placeholder="0" 
+            <input
+              id="weight-input"
+              data-testid="weight-input"
+              type="number"
+              value={weight}
+              onChange={(e) => setWeight(e.target.value)}
+              className="flex-1 min-w-0 h-10 px-3 bg-bg-elevated rounded-card border border-border-subtle text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-accent text-center font-mono"
+            />
+            {/* Si la serie anterior fue con peso corporal, "Peso corporal" ya cubre repetirla */}
+            {lastSet && lastSet.weight > 0 && (
+              <button
+                data-testid="repeat-weight-btn"
+                type="button"
+                onClick={() => setWeight(String(lastSet.weight))}
+                className="w-20 shrink-0 h-10 px-1 leading-tight rounded-card border border-border-subtle text-xs text-text-secondary active:scale-95"
+              >
+                {t('Repeat %1kg', lastSet.weight)}
+              </button>
+            )}
+            <button
+              data-testid="bodyweight-btn"
+              type="button"
+              aria-pressed={isBodyweight}
+              onClick={() => setWeight(isBodyweight ? '' : '0')}
+              className={`w-20 shrink-0 h-10 px-1 leading-tight rounded-card border text-xs active:scale-95 ${isBodyweight ? 'border-accent text-accent' : 'border-border-subtle text-text-secondary'}`}
+            >
+              {t('Bodyweight')}
+            </button>
+          </div>
+
+          {currentExercise.toFailure && (
+            <div className="mb-3">
+              <label className="text-xs text-text-secondary mb-1 block">{t('Reps achieved')} *</label>
+              <input
+                data-testid="reps-input"
+                type="number"
+                value={reps}
+                onChange={(e) => setReps(e.target.value)}
+                placeholder="0"
                 className="w-full h-10 px-3 bg-bg-elevated rounded-card border border-border-subtle text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-accent text-center font-mono"
               />
             </div>
-            
-            {currentExercise.toFailure && (
-              <div className="flex-1">
-                <label className="text-xs text-text-secondary mb-1 block">Reps logradas *</label>
-                <input 
-                  data-testid="reps-input"
-                  type="number" 
-                  value={reps} 
-                  onChange={(e) => setReps(e.target.value)} 
-                  placeholder="0" 
-                  className="w-full h-10 px-3 bg-bg-elevated rounded-card border border-border-subtle text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-accent text-center font-mono"
-                />
-              </div>
-            )}
-          </div>
+          )}
         </div>
         
         <PillButton 
@@ -498,14 +533,14 @@ function WorkoutRunner({ workout, onFinish }: any) {
           disabled={currentExercise.isCompleted || !weight || (currentExercise.toFailure && !reps)}
         >
           <Check className="w-4 h-4 mr-1" />
-          {currentExercise.isCompleted ? 'Completado' : 'Completar Serie'}
+          {currentExercise.isCompleted ? t('Completed') : t('Complete set')}
         </PillButton>
       </div>
       
       {allCompleted && (
         <div data-testid="workout-completed" className="mt-6 p-4 rounded-card bg-accent/20 border border-accent/30 text-center">
-          <p className="text-accent font-semibold mb-2">¡Rutina completada!</p>
-          <PillButton variant="primary" onClick={handleFinish}>Finalizar</PillButton>
+          <p className="text-accent font-semibold mb-2">{t('Routine completed!')}</p>
+          <PillButton variant="primary" onClick={handleFinish}>{t('Finish')}</PillButton>
         </div>
       )}
     </div>

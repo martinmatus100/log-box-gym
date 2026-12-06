@@ -57,6 +57,12 @@ export interface DayWorkout {
   completedAt: number | null;
 }
 
+export interface GymPayment {
+  id: string;
+  date: string;
+  amount: number;
+}
+
 export interface TimerState {
   type: 'rest' | 'duration' | 'round';
   active: boolean;
@@ -70,14 +76,15 @@ export interface AppSettings {
   restTimerDuration: number;
   weightUnit: 'kg' | 'lbs';
   roundDuration: number;
-}
+  theme?: 'bardock' | 'vegeta';}
 
+// Textos en inglés: se muestran con t() y se traducen en src/i18n/es_ES.csv
 export const DRILL_LABELS: Record<DrillType, string> = {
-  heavy_bag: 'Saco de Boxeo',
+  heavy_bag: 'Heavy Bag',
   sparring: 'Sparring',
-  shadowboxing: 'Sombra',
+  shadowboxing: 'Shadowboxing',
   pad_work: 'Pad Work',
-  speed_bag: 'Speed Ball',
+  speed_bag: 'Speed Bag',
   footwork: 'Footwork',
 };
 
@@ -85,17 +92,17 @@ export const REST_TIMER_OPTIONS = [30, 60, 90, 120];
 export const ROUND_DURATION_OPTIONS = [30, 60, 90, 120, 180];
 
 export const PRESET_EXERCISES = [
-  'Sentadilla Sumo',
-  'Press Banco c/ Mancuernas',
-  'Aperturas Banco c/ Mancuernas',
+  'Sumo Squat',
+  'Dumbbell Bench Press',
+  'Dumbbell Bench Flyes',
   'Dumbbell Snatch',
-  'Peso Muerto Rumano',
-  'Press Militar',
-  'Dominadas',
+  'Romanian Deadlift',
+  'Military Press',
+  'Pull-ups',
   'Kettlebell Swings',
-  'Curl Banco c/ Mancuernas',
-  'Extensiones Tríceps Polea',
-  'Sentadilla Bulgara',
+  'Dumbbell Bench Curl',
+  'Cable Triceps Extensions',
+  'Bulgarian Split Squat',
   'Landmine Press',
-  'Vuelos Posteriores',
+  'Rear Delt Flyes',
 ];
