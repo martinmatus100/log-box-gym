@@ -1,11 +1,13 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { Routine, DayWorkout, TimerState, AppSettings, CompletedExercise, CompletedSet } from '../shared/types';
-import { generateId, formatDate, zustandStorage } from '../shared/utils/storage';
+import { Routine, DayWorkout, TimerState, AppSettings, CompletedExercise, CompletedSet, GymPayment } from '../shared/types';
+import { zustandStorage } from '../shared/utils/storage';
+import { formatDate } from '../shared/utils/format';
 
 interface AppState {
   routines: Routine[];
   dayWorkouts: DayWorkout[];
+  payments: GymPayment[];
   selectedDate: string;
   activeTimer: TimerState | null;
   settings: AppSettings;
@@ -22,9 +24,12 @@ interface AppState {
   updateDayWorkout: (id: string, updates: Partial<DayWorkout>) => void;
   deleteDayWorkout: (id: string) => void;
   getDayWorkoutsForDate: (date: string) => DayWorkout[];
-  
+
+  addPayment: (payment: GymPayment) => void;
+  deletePayment: (id: string) => void;
+
   startWorkout: (dayWorkoutId: string) => void;
-  finishWorkout: () => void;
+  finishWorkout: (dayWorkoutId: string) => void;
   completeSet: (dayWorkoutId: string, exerciseId: string, setData: { weight: number; reps: number }) => void;
   completeExercise: (dayWorkoutId: string, exerciseId: string) => void;
   updateExerciseInWorkout: (dayWorkoutId: string, exerciseId: string, updates: Partial<CompletedExercise>) => void;
@@ -42,6 +47,7 @@ export const useStore = create<AppState>()(
     (set, get) => ({
       routines: [],
       dayWorkouts: [],
+      payments: [],
       selectedDate: formatDate(new Date()),
       activeTimer: null,
       settings: {
@@ -86,6 +92,15 @@ export const useStore = create<AppState>()(
         return get().dayWorkouts.filter((w) => w.date === date);
       },
 
+      // Un pago por día: guardar en una fecha que ya tiene pago lo reemplaza
+      addPayment: (payment) => set((state) => ({
+        payments: [...state.payments.filter((p) => p.date !== payment.date), payment]
+      })),
+
+      deletePayment: (id) => set((state) => ({
+        payments: state.payments.filter((p) => p.id !== id)
+      })),
+
       startWorkout: (dayWorkoutId) => {
         set((state) => ({
           dayWorkouts: state.dayWorkouts.map((w) => 
@@ -96,10 +111,10 @@ export const useStore = create<AppState>()(
         }));
       },
 
-      finishWorkout: () => {
+      finishWorkout: (dayWorkoutId) => {
         set((state) => ({
-          dayWorkouts: state.dayWorkouts.map((w) => 
-            w.status === 'in_progress' || w.status === 'pending'
+          dayWorkouts: state.dayWorkouts.map((w) =>
+            w.id === dayWorkoutId && w.status !== 'completed'
               ? { ...w, status: 'completed', completedAt: Date.now() }
               : w
           )
@@ -205,6 +220,7 @@ export const useStore = create<AppState>()(
       partialize: (state) => ({
         routines: state.routines,
         dayWorkouts: state.dayWorkouts,
+        payments: state.payments,
         settings: state.settings,
       }),
       onRehydrateStorage: () => {
