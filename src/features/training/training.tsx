@@ -396,12 +396,20 @@ function WorkoutRunner({ workout, onFinish }: any) {
       </div>
       
       {activeTimer && (
-        <div data-testid="rest-timer" className="mb-4 p-4 rounded-card bg-accent-glow border-2 border-accent text-center">
-          <p className="text-accent font-medium mb-1">{t('Rest')}</p>
-          <p className="font-mono text-4xl font-bold text-text-primary">{formatTime(activeTimer.time)}</p>
-          <div className="mt-3 flex justify-center gap-2">
-            <button onClick={() => setActiveTimer(prev => prev ? { ...prev, time: prev.time + 15 } : null)} className="px-4 py-2 rounded-full bg-bg-elevated text-text-secondary text-sm">+15s</button>
-            <button data-testid="skip-timer-btn" onClick={skipTimer} className="px-4 py-2 rounded-full bg-danger text-white text-sm">{t('Skip')}</button>
+        // Misma mira redonda que la lectura de Poder
+        <div data-testid="rest-timer" className="mb-4 flex flex-col items-center gap-3 text-accent">
+          <div className="relative w-56 flex items-center justify-center">
+            <span aria-hidden="true" className="absolute left-0 text-xl">▶</span>
+            <span aria-hidden="true" className="absolute right-0 text-xl">◀</span>
+            <div className="power-reading relative w-40 h-40 rounded-[50%] border-[6px] border-accent overflow-hidden flex flex-col items-center justify-center gap-1 bg-bg-deep/40">
+              <p className="text-xs uppercase tracking-widest text-text-secondary">{t('Rest')}</p>
+              <p className="font-display text-3xl">{formatTime(activeTimer.time)}</p>
+              <span aria-hidden="true" className="absolute bottom-2 text-base">▲</span>
+            </div>
+          </div>
+          <div className="flex justify-center gap-2">
+            <PillButton size="sm" className="!min-h-0 !min-w-0 h-7 w-12 px-0 text-xs" onClick={() => setActiveTimer(prev => prev ? { ...prev, time: prev.time + 15 } : null)}>+15s</PillButton>
+            <PillButton data-testid="skip-timer-btn" variant="danger" size="sm" className="!min-h-0 !min-w-0 h-7 w-12 px-0" onClick={skipTimer} aria-label={t('Skip')}><X className="w-4 h-4" /></PillButton>
           </div>
         </div>
       )}
