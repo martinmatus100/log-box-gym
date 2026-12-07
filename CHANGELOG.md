@@ -27,6 +27,7 @@
 - PWA background and browser theme color changed to green (`#0C5C24`).
 - Workout runner: the selected exercise tab uses the outlined yellow style (with corner triangles) instead of a solid yellow fill.
 - `danger` buttons use a translucent dark background with a red outline; the **Finish** button is smaller.
+- Rest timer uses the same round crosshair as the Power reading (thick border, side arrows, scan line); its **+15s** and **Skip** buttons use the app's button styles.
 - `data-testid` renames: `tab-calendar` → `tab-training`, `tab-dashboard` → `tab-stats`, `calendar-title` → `training-title`, `dashboard-title` → `stats-title`.
 
 ### Removed
